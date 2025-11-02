@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 """
 企业微信消息加解密处理工具 - 增强版
 增加了请求信息存储和解密信息存储功能

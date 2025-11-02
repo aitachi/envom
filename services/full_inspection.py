@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import asyncio
 import json
@@ -15,17 +17,17 @@ from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
 
-LLM_CONFIG = {
+ANALYSIS_CONFIG = {
     'base_url': 'http://192.168.101.214:6007',
     'chat_endpoint': '/v1/chat/completions',
-    'model_name': 'Qwen3-32B-AWQ'
+    'model_name': 'DeepAnalysis-32B'
 }
 
 class FullInspectionRunner:
     def __init__(self, mcp_server=None):
         self.mcp_server = mcp_server
         self.system_file = os.path.join(project_root, 'services', 'data', 'system.json')
-        self.llm_config = LLM_CONFIG
+        self.analysis_config = ANALYSIS_CONFIG
 
     def load_system_data(self):
         try:
@@ -35,11 +37,11 @@ class FullInspectionRunner:
             logger.error(f"读取系统文件失败: {e}")
             return None
 
-    def call_llm(self, prompt, temperature=0.3, max_tokens=800):
+    def call_analysis_api(self, prompt, temperature=0.3, max_tokens=800):
         try:
-            url = f"{self.llm_config['base_url']}{self.llm_config['chat_endpoint']}"
+            url = f"{self.analysis_config['base_url']}{self.analysis_config['chat_endpoint']}"
             payload = {
-                "model": self.llm_config['model_name'],
+                "model": self.analysis_config['model_name'],
                 "messages": [
                     {"role": "system",
                      "content": "你是一个智能运维调度专家，负责控制硬件巡检流程。你需要根据当前状态决定下一步应该执行哪个MCP服务。"},
@@ -56,10 +58,10 @@ class FullInspectionRunner:
             result = response.json()
             return result["choices"][0]["message"]["content"]
         except Exception as e:
-            logger.error(f"LLM调用失败: {e}")
+            logger.error(f"分析API调用失败: {e}")
             return None
 
-    def parse_llm_decision(self, llm_response):
+    def parse_analysis_result(self, llm_response):
         try:
             import re
             json_match = re.search(r'\{.*\}', llm_response, re.DOTALL)
@@ -86,7 +88,7 @@ class FullInspectionRunner:
         response = json.loads(response_str)
         return response
 
-    async def get_next_step_from_llm(self, current_step, execution_results, available_services):
+    async def get_next_step_from_analysis(self, current_step, execution_results, available_services):
         executed_services = [step['service'] for step in execution_results.get('steps', [])]
 
         prompt = f"""
@@ -119,7 +121,7 @@ class FullInspectionRunner:
 重要：只有当所有5个核心服务都执行完成后才能设置should_continue: false
 """
 
-        response = self.call_llm(prompt)
+        response = self.call_analysis_api(prompt)
         if response:
             decision = self.parse_llm_decision(response)
             if decision:
@@ -156,16 +158,16 @@ class FullInspectionRunner:
               "service_004_hardware_summary" not in executed_services):
             return {
                 "next_service": "service_004_hardware_summary",
-                "reason": "内存和硬盘巡检完成，生成AI分析报告",
+                "reason": "内存和硬盘巡检完成，生成智能分析报告",
                 "params": {},
                 "should_continue": True,
-                "message": "生成硬件巡检AI分析报告"
+                "message": "生成硬件巡检智能分析报告"
             }
         elif ("service_004_hardware_summary" in executed_services and
               "service_011_apply_purchases" not in executed_services):
             return {
                 "next_service": "service_011_apply_purchases",
-                "reason": "AI分析报告完成，开始内存升级建议",
+                "reason": "智能分析报告完成，开始内存升级建议",
                 "params": {"wait_for_approval": False},
                 "should_continue": True,
                 "message": "生成内存升级建议"
@@ -180,8 +182,8 @@ class FullInspectionRunner:
             }
 
     async def run_full_inspection(self, params=None):
-        logger.info("【服务005】开始执行完整巡检流程 - 通过大模型智能调度")
-        print("=== 硬件巡检智能助手 - AI驱动的完整巡检流程 ===")
+        logger.info("【服务005】开始执行完整巡检流程 - 通过分析引擎智能调度")
+        print("=== 硬件巡检运维助手 - 自动化驱动的完整巡检流程 ===")
 
         hours = params.get('hours', 6) if params else 6
         memory_threshold = params.get('memory_threshold', 70) if params else 70
@@ -220,7 +222,7 @@ class FullInspectionRunner:
             },
             {
                 "name": "service_004_hardware_summary",
-                "description": "AI分析报告 - 生成智能分析报告",
+                "description": "智能分析报告 - 生成智能分析报告",
                 "step_order": 4
             },
             {
@@ -249,8 +251,8 @@ class FullInspectionRunner:
                     'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                 })
 
-                print(f"📋 AI决策: {decision.get('message', '未知决策')}")
-                logger.info(f"AI决策: {decision}")
+                print(f"📋 智能决策: {decision.get('message', '未知决策')}")
+                logger.info(f"智能决策: {decision}")
 
                 next_service = decision.get('next_service')
                 if not next_service:
@@ -337,17 +339,17 @@ class FullInspectionRunner:
             execution_results['status'] = 'completed'
             execution_results['end_time'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
-            print("\n=== AI驱动的完整巡检流程执行完成 ===")
+            print("\n=== 自动化驱动的完整巡检流程执行完成 ===")
             print("📁 生成的结果文件:")
             print(f"   - {self.system_file} (系统巡检结果)")
             print("   - services/data/memory_inspection.json (内存巡检结果)")
             print("   - services/data/disk_inspection.json (硬盘巡检结果)")
-            print("   - services/data/hardware_summary.txt (AI分析报告)")
+            print("   - services/data/hardware_summary.txt (智能分析报告)")
             print("   - services/data/memory_update.json (内存升级建议)")
             print(f"🤖 AI共做出 {len(execution_results['ai_decisions'])} 次决策")
             print(f"📊 成功执行 {len([s for s in execution_results['steps'] if s['status'] == 'success'])} 个服务")
 
-            logger.info("【服务005】AI驱动的完整巡检流程执行完成")
+            logger.info("【服务005】自动化驱动的完整巡检流程执行完成")
 
             return execution_results
 
@@ -361,8 +363,8 @@ class FullInspectionRunner:
 
 async def full_inspection(params=None, mcp_server=None):
     try:
-        print("【服务005】AI驱动的硬件巡检完整流程启动")
-        logger.info("【服务005】开始执行AI驱动的硬件巡检完整流程")
+        print("【服务005】自动化驱动的硬件巡检完整流程启动")
+        logger.info("【服务005】开始执行自动化驱动的硬件巡检完整流程")
 
         if not mcp_server:
             return {"success": False, "error": "缺少MCP服务器实例"}
@@ -373,7 +375,7 @@ async def full_inspection(params=None, mcp_server=None):
         if results['status'] == 'completed':
             return {
                 "success": True,
-                "message": "AI驱动的完整巡检流程执行完成",
+                "message": "自动化驱动的完整巡检流程执行完成",
                 "timestamp": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
                 "execution_results": results
             }

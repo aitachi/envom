@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import json
 import sys
@@ -71,8 +73,8 @@ class MCPProtocol:
             "service_004_hardware_summary": {
                 "name": "service_004_hardware_summary",
                 "service_id": "004",
-                "description": "【服务004】生成硬件巡检AI智能分析报告，基于内存和硬盘巡检结果提供采购建议和优化方案",
-                "keywords": ["AI分析报告", "硬件分析", "采购建议", "优化方案", "智能报告", "总结分析"],
+                "description": "【服务004】生成硬件巡检智能分析报告，基于内存和硬盘巡检结果提供采购建议和优化方案",
+                "keywords": ["分析报告", "硬件分析", "采购建议", "优化方案", "智能报告", "总结分析"],
                 "parameters": {
                     "type": "object",
                     "properties": {}
@@ -95,7 +97,7 @@ class MCPProtocol:
             "service_006_log_analysis": {
                 "name": "service_006_log_analysis",
                 "service_id": "006",
-                "description": "【服务006】智能日志文件分析，支持错误检测、模式识别、AI智能分析等功能",
+                "description": "【服务006】智能日志文件分析，支持错误检测、模式识别、智能分析等功能",
                 "keywords": ["日志分析", "日志文件分析", "错误检测", "日志智能分析", "文件分析", "日志诊断"],
                 "parameters": {
                     "type": "object",
@@ -104,7 +106,7 @@ class MCPProtocol:
                         "line_limit": {"type": "integer", "description": "读取行数限制", "default": 1000},
                         "error_keywords": {"type": "array", "items": {"type": "string"}, "description": "自定义错误关键词"},
                         "context_lines": {"type": "integer", "description": "错误上下文行数", "default": 3},
-                        "ai_analysis": {"type": "boolean", "description": "是否启用AI分析", "default": True}
+                        "analysis_enabled": {"type": "boolean", "description": "是否启用智能分析", "default": True}
                     }
                 }
             },
@@ -186,7 +188,7 @@ class MCPProtocol:
                 "name": "service_013_memory_apply_notice",
                 "service_id": "013",
                 "description": "【服务013】内存升级申请通知服务，检测需要申请的内存升级并发送采购申请通知",
-                "keywords": ["内存申请", "采购申请", "升级申请", "申请通知", "QWEN3分析", "采购流程"],
+                "keywords": ["内存申请", "采购申请", "升级申请", "申请通知", "智能分析", "采购流程"],
                 "parameters": {
                     "type": "object",
                     "properties": {}

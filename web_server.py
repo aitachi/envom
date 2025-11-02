@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import asyncio
 import json
@@ -231,7 +233,7 @@ async def get_chat_logs():
     return {'logs': state.chat_logs}
 
 
-@app.get("/api/ai-report")
+@app.get("/api/analysis-report")
 async def get_ai_report():
     try:
         report_file = os.path.join(project_root, "services", "data", "hardware_summary.txt")

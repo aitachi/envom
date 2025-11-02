@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import asyncio
 import json
@@ -13,7 +15,7 @@ project_root = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, project_root)
 
 try:
-    from config.config import LLM_CONFIG
+    from config.config import ANALYSIS_CONFIG
     from utils.logger import setup_logger
     from utils.database import Database
 
@@ -110,8 +112,8 @@ class MCPProtocol:
             "service_004_hardware_summary": {
                 "name": "service_004_hardware_summary",
                 "service_id": "004",
-                "description": "【服务004】生成硬件巡检AI智能分析报告，基于内存和硬盘巡检结果提供采购建议和优化方案",
-                "keywords": ["AI分析报告", "硬件分析", "采购建议", "优化方案", "智能报告", "总结分析"],
+                "description": "【服务004】生成硬件巡检智能分析报告，基于内存和硬盘巡检结果提供采购建议和优化方案",
+                "keywords": ["智能分析报告", "硬件分析", "采购建议", "优化方案", "智能报告", "总结分析"],
                 "parameters": {
                     "type": "object",
                     "properties": {}
@@ -120,7 +122,7 @@ class MCPProtocol:
             "service_005_full_inspection": {
                 "name": "service_005_full_inspection",
                 "service_id": "005",
-                "description": "【服务005】执行完整巡检流程，按顺序调用系统巡检->内存巡检->硬盘巡检->AI分析报告->内存升级建议的完整自动化流程",
+                "description": "【服务005】执行完整巡检流程，按顺序调用系统巡检->内存巡检->硬盘巡检->智能分析报告->内存升级建议的完整自动化流程",
                 "keywords": ["完整巡检", "全流程巡检", "自动化巡检", "完整检查", "一键巡检", "端到端巡检"],
                 "parameters": {
                     "type": "object",
@@ -227,7 +229,7 @@ class MCPProtocol:
                 "name": "service_013_memory_apply_notice",
                 "service_id": "013",
                 "description": "【服务013】内存升级申请通知服务，检测需要申请的内存升级并发送采购申请通知",
-                "keywords": ["内存申请", "采购申请", "升级申请", "申请通知", "QWEN3分析", "采购流程"],
+                "keywords": ["内存申请", "采购申请", "升级申请", "申请通知", "DeepAnalysis分析", "采购流程"],
                 "parameters": {
                     "type": "object",
                     "properties": {}

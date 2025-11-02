@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import json
 import requests
@@ -15,16 +17,16 @@ from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
 
-LLM_CONFIG = {
+ANALYSIS_CONFIG = {
     'base_url': 'http://192.168.101.214:6007',
     'chat_endpoint': '/v1/chat/completions',
-    'model_name': 'Qwen3-32B-AWQ'
+    'model_name': 'DeepAnalysis-32B'
 }
 
 
 class HardwareSummary:
     def __init__(self):
-        self.ai_config = LLM_CONFIG
+        self.analysis_config = ANALYSIS_CONFIG
         current_dir = os.path.dirname(os.path.abspath(__file__))
         self.memory_file = os.path.join(current_dir, 'data', 'memory_inspection.json')
         self.disk_file = os.path.join(current_dir, 'data', 'disk_inspection.json')
@@ -54,9 +56,9 @@ class HardwareSummary:
     def test_ai_connection(self):
         try:
             print("正在测试AI服务连接...")
-            url = f"{self.ai_config['base_url']}{self.ai_config['chat_endpoint']}"
+            url = f"{self.analysis_config['base_url']}{self.analysis_config['chat_endpoint']}"
             test_payload = {
-                "model": self.ai_config['model_name'],
+                "model": self.analysis_config['model_name'],
                 "messages": [
                     {"role": "user", "content": "你好"}
                 ],
@@ -103,9 +105,9 @@ class HardwareSummary:
 
     def call_ai_analysis_single(self, prompt, temperature=0.7, max_tokens=2000):
         try:
-            url = f"{self.ai_config['base_url']}{self.ai_config['chat_endpoint']}"
+            url = f"{self.analysis_config['base_url']}{self.analysis_config['chat_endpoint']}"
             payload = {
-                "model": self.ai_config['model_name'],
+                "model": self.analysis_config['model_name'],
                 "messages": [
                     {"role": "system",
                      "content": "你是一位专业的运维专家，负责分析服务器硬件巡检数据并提供针对不同IP服务器的具体采购建议和优化建议。请基于实际硬件数据给出详细的型号、规格和理由，包括内存的频率、容量、类型、厂商型号，以及硬盘的容量、接口、转速、厂商型号等详细参数。必须针对每台服务器IP分别给出建议，同时提供现有应用和数据的优化方案。特别关注温度异常情况的分析和处理建议。"},
@@ -128,7 +130,7 @@ class HardwareSummary:
             logger.error(error_msg)
             return error_msg
         except requests.exceptions.ConnectionError:
-            error_msg = f"无法连接到AI服务 {self.ai_config['base_url']}"
+            error_msg = f"无法连接到AI服务 {self.analysis_config['base_url']}"
             print(error_msg)
             logger.error(error_msg)
             return error_msg
@@ -471,8 +473,8 @@ class HardwareSummary:
 
     def generate_summary_report(self):
         try:
-            print("硬件巡检AI分析报告生成启动")
-            logger.info("开始生成硬件巡检AI分析报告")
+            print("硬件巡检智能分析报告生成启动")
+            logger.info("开始生成硬件巡检智能分析报告")
 
             ai_analysis = self.analyze_hardware_data()
 
@@ -492,7 +494,7 @@ class HardwareSummary:
             except:
                 pass
 
-            report_content = f"""# 硬件巡检AI分析报告（含环境监控）
+            report_content = f"""# 硬件巡检智能分析报告（含环境监控）
 
 生成时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
 
@@ -530,16 +532,16 @@ class HardwareSummary:
 def hardware_summary(params=None):
     try:
         print("开始执行硬件巡检AI分析（包含环境监控数据）")
-        logger.info("开始生成硬件巡检AI分析报告（包含环境监控数据）")
+        logger.info("开始生成硬件巡检智能分析报告（包含环境监控数据）")
 
         summary = HardwareSummary()
         report_content = summary.generate_summary_report()
 
         if report_content:
-            print("硬件巡检AI分析报告生成完成")
+            print("硬件巡检智能分析报告生成完成")
             return {
                 "success": True,
-                "message": "硬件巡检AI分析报告生成完成（包含环境监控数据）",
+                "message": "硬件巡检智能分析报告生成完成（包含环境监控数据）",
                 "timestamp": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
                 "output_file": summary.output_file,
                 "report_preview": report_content[:800] + "..." if len(report_content) > 800 else report_content
@@ -547,7 +549,7 @@ def hardware_summary(params=None):
         else:
             return {
                 "success": False,
-                "error": "硬件巡检AI分析报告生成失败",
+                "error": "硬件巡检智能分析报告生成失败",
                 "timestamp": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             }
 

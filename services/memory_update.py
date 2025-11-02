@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import json
 import os
@@ -174,11 +176,11 @@ def extract_memory_upgrade_info_from_inspection(memory_inspection_path):
     return memory_upgrade_records
 
 
-def call_qwen_api(inspection_data):
-    """调用千问大模型API分析内存巡检数据"""
+def call_analysis_api(inspection_data):
+    """调用深度分析引擎API分析内存巡检数据"""
     BASE_URL = "http://192.168.101.214:6007"
     CHAT_ENDPOINT = "/v1/chat/completions"
-    MODEL_NAME = "Qwen3-32B-AWQ"
+    MODEL_NAME = "DeepAnalysis-32B"
 
     url = BASE_URL + CHAT_ENDPOINT
 
@@ -492,15 +494,15 @@ def main():
         print(f"巡检服务器数量: {inspection_data.get('inspected_count', 0)}")
         print(f"成功巡检: {inspection_data.get('success_count', 0)}")
 
-        # 先尝试调用大模型API分析
-        print("\n正在调用千问大模型分析内存升级建议...")
-        api_result = call_qwen_api(inspection_data)
+        # 先尝试调用分析引擎API分析
+        print("\n正在调用深度分析引擎分析内存升级建议...")
+        api_result = call_analysis_api(inspection_data)
 
         if api_result is not None:
             memory_records = api_result
-            print("使用大模型API分析结果")
+            print("使用分析引擎API分析结果")
         else:
-            print("大模型API调用失败，使用本地分析方法...")
+            print("分析引擎API调用失败，使用本地分析方法...")
             # 回退到本地分析方法
             memory_records = extract_memory_upgrade_info_from_inspection(memory_inspection_path)
 

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import asyncio
 import json
@@ -95,12 +97,12 @@ def setup_chat_logger():
 logger = setup_chat_logger()
 
 
-class LLMScheduler:
+class AnalysisScheduler:
     def __init__(self):
-        self.llm_config = {
+        self.analysis_config = {
             'base_url': "http://192.168.101.214:6007",
             'chat_endpoint': "/v1/chat/completions",
-            'model_name': "Qwen3-32B-AWQ"
+            'model_name': "DeepAnalysis-32B"
         }
         self.tools = [
             {
@@ -127,21 +129,21 @@ class LLMScheduler:
             {
                 "name": "service_004_hardware_summary",
                 "service_id": "004",
-                "description": "【服务004】生成硬件巡检AI智能分析报告，基于内存和硬盘巡检结果提供采购建议和优化方案",
-                "keywords": ["AI分析报告", "硬件分析", "采购建议", "优化方案", "智能报告", "总结分析"],
-                "usage": "当完成硬件巡检后，需要AI分析和采购建议时使用"
+                "description": "【服务004】生成硬件巡检智能分析报告，基于内存和硬盘巡检结果提供采购建议和优化方案",
+                "keywords": ["智能分析报告", "硬件分析", "采购建议", "优化方案", "智能报告", "总结分析"],
+                "usage": "当完成硬件巡检后，需要智能分析和采购建议时使用"
             },
             {
                 "name": "service_005_full_inspection",
                 "service_id": "005",
-                "description": "【服务005】执行完整巡检流程，按顺序调用系统巡检->内存巡检->硬盘巡检->AI分析报告->内存升级建议的完整自动化流程",
+                "description": "【服务005】执行完整巡检流程，按顺序调用系统巡检->内存巡检->硬盘巡检->分析报告->内存升级建议的完整自动化流程",
                 "keywords": ["完整巡检", "全流程巡检", "自动化巡检", "完整检查", "一键巡检", "端到端巡检"],
                 "usage": "当需要执行完整的硬件巡检流程时使用"
             },
             {
                 "name": "service_006_log_analysis",
                 "service_id": "006",
-                "description": "【服务006】智能日志文件分析，支持错误检测、模式识别、AI智能分析等功能",
+                "description": "【服务006】智能日志文件分析，支持错误检测、模式识别、智能分析等功能",
                 "keywords": ["日志分析", "日志文件分析", "错误检测", "日志智能分析", "文件分析", "日志诊断"],
                 "usage": "当需要分析日志文件、检测错误、诊断问题时使用"
             },
@@ -191,7 +193,7 @@ class LLMScheduler:
                 "name": "service_013_memory_apply_notice",
                 "service_id": "013",
                 "description": "【服务013】内存升级申请通知服务，检测需要申请的内存升级并发送采购申请通知",
-                "keywords": ["内存申请", "采购申请", "升级申请", "申请通知", "QWEN3分析", "采购流程"],
+                "keywords": ["内存申请", "采购申请", "升级申请", "申请通知", "DeepAnalysis分析", "采购流程"],
                 "usage": "当需要检测并发送内存升级申请通知时使用"
             },
             {
@@ -204,15 +206,15 @@ class LLMScheduler:
         ]
         logger.debug(f"⚙️ AI运维大脑初始化完成，已加载{len(self.tools)}个专业运维工具模块")
 
-    def call_llm(self, prompt, temperature=0.1, max_tokens=1000):
+    def call_analysis_api(self, prompt, temperature=0.1, max_tokens=1000):
         try:
             clean_prompt = safe_string(prompt)
-            print("    🧠 启动QWEN3-32B神经网络模型，执行深度语义理解...")
+            print("    🧠 启动DeepAnalysis-32B分析模型，执行深度智能分析...")
             logger.debug("🔮 AI大脑开始深度解析用户运维需求")
 
-            url = f"{self.llm_config['base_url']}{self.llm_config['chat_endpoint']}"
+            url = f"{self.analysis_config['base_url']}{self.analysis_config['chat_endpoint']}"
             payload = {
-                "model": self.llm_config['model_name'],
+                "model": self.analysis_config['model_name'],
                 "messages": [
                     {"role": "system",
                      "content": "你是一个专业的智能运维助手，专门负责分析用户需求并选择合适的运维工具。请严格按照用户的真实意图进行分析，不要做多余的推测。"},
@@ -229,7 +231,7 @@ class LLMScheduler:
             }
 
             print("    🌐 向AI运维大脑发送智能分析请求...")
-            logger.debug(f"🔗 建立与QWEN3模型的神经网络连接: {url}")
+            logger.debug(f"🔗 建立与DeepAnalysis模型的分析引擎连接: {url}")
 
             response = requests.post(url, json=payload, headers=headers, timeout=30)
 
@@ -243,7 +245,7 @@ class LLMScheduler:
             response_content = result["choices"][0]["message"]["content"]
             clean_response = safe_string(response_content)
             print("    ✨ AI运维大脑完成智能决策，获得最优执行方案")
-            logger.debug(f"🎯 AI决策分析完成，智能推理结果长度: {len(clean_response)}")
+            logger.debug(f"🎯 智能决策分析完成，智能推理结果长度: {len(clean_response)}")
             return clean_response
         except Exception as e:
             print(f"    ❌ AI运维大脑连接异常: {e}")
@@ -332,7 +334,7 @@ class LLMScheduler:
 只返回JSON，不要添加任何解释文字。
 """
 
-        response = self.call_llm(analysis_prompt, temperature=0.1)
+        response = self.call_analysis_api(analysis_prompt, temperature=0.1)
 
         if response:
             try:
@@ -347,17 +349,17 @@ class LLMScheduler:
                     if final_decision and 'execution_plan' in final_decision:
                         print("    ✅ AI运维大脑决策完成，生成最优执行路径")
                         logger.debug(
-                            f"🎯 AI决策成功: 目标服务={final_decision.get('matched_service')}, 可信度={final_decision.get('confidence')}")
+                            f"🎯 智能决策成功: 目标服务={final_decision.get('matched_service')}, 可信度={final_decision.get('confidence')}")
                         logger.debug(f"📊 完整决策矩阵: {parsed_result}")
                         return final_decision
 
             except Exception as e:
-                print(f"    ⚠️ AI决策解析遇到挑战: {e}")
-                logger.error(f"🚨 AI决策结果解析异常: {e}")
+                print(f"    ⚠️ 智能决策解析遇到挑战: {e}")
+                logger.error(f"🚨 智能决策结果解析异常: {e}")
                 logger.error(f"📋 原始AI响应: {response}")
 
         print("    🔄 启用AI运维智能兜底决策系统...")
-        logger.error("🔧 主AI决策失败，启动备用智能决策引擎")
+        logger.error("🔧 主智能决策失败，启动备用智能决策引擎")
 
         fallback_service = self._intelligent_fallback(clean_input)
 
@@ -573,7 +575,7 @@ class TaskExecutor:
 
         formatted = "# 🎯 AI智能运维任务执行报告\n\n"
         formatted += f"📅 **执行时间**: {datetime.now().strftime('%Y年%m月%d日 %H:%M:%S')}\n"
-        formatted += f"🧠 **AI引擎**: QWEN3-32B大模型深度分析\n"
+        formatted += f"🧠 **分析引擎**: DeepAnalysis-32B分析引擎深度分析\n"
         formatted += f"📊 **任务总数**: {len(results)} 项\n"
 
         success_count = sum(1 for r in results if r['result'].get('success', False))
@@ -619,10 +621,10 @@ class TaskExecutor:
             formatted += "---\n\n"
 
         formatted += "## 🚀 AI智能运维系统总结\n\n"
-        formatted += "本次运维任务已通过QWEN3-32B大模型进行深度智能分析，每个AI决策都经过了专业的技术评估和执行风险分析，"
+        formatted += "本次运维任务已通过DeepAnalysis-32B分析引擎进行深度智能分析，每个智能决策都经过了专业的技术评估和执行风险分析，"
         formatted += "确保了执行过程的科学性、可靠性和技术先进性。所有操作均已记录并生成详细的技术报告。\n\n"
         formatted += "🔧 **技术特点**: 基于MCP协议的模块化服务架构，支持复杂运维任务的智能编排和自动化执行。\n\n"
-        formatted += "🧠 **AI增强**: 集成QWEN3-32B大模型，提供自然语言理解、智能决策分析和专业技术建议。\n\n"
+        formatted += "🧠 **智能增强**: 集成DeepAnalysis-32B分析引擎，提供自然语言理解、智能决策分析和专业技术建议。\n\n"
         formatted += "💡 如需查看更多详细信息，请检查各服务生成的输出文件和日志记录。\n"
 
         logger.debug(f"📊 AI运维报告生成完成，成功率: {(success_count / len(results) * 100):.1f}%")
@@ -632,14 +634,14 @@ class TaskExecutor:
 class ChatAgent:
     def __init__(self):
         print("🤖 正在初始化AI智能运维助手...")
-        print("🧠 加载QWEN3-32B大模型神经网络引擎...")
+        print("🧠 加载DeepAnalysis-32B分析引擎分析引擎...")
         logger.debug("🚀 ChatAgent AI运维助手启动初始化")
 
-        self.scheduler = LLMScheduler()
+        self.scheduler = AnalysisScheduler()
         print("⚙️ 初始化MCP任务执行引擎...")
         self.executor = TaskExecutor()
 
-        print("✅ AI智能运维助手初始化完成，已具备完整的AI驱动运维能力")
+        print("✅ AI智能运维助手初始化完成，已具备完整的自动化驱动运维能力")
         logger.debug("🎯 ChatAgent AI运维助手初始化完成")
 
     async def process_user_input(self, user_input: str) -> str:
@@ -649,7 +651,7 @@ class ChatAgent:
             print(f"\n🤖 AI运维助手正在分析您的需求: {clean_input}")
             print("=" * 60)
 
-            print("🧠 【阶段1/4】启动QWEN3-32B智能语义分析引擎...")
+            print("🧠 【阶段1/4】启动DeepAnalysis-32B智能智能分析引擎...")
             print("    📝 深度分析用户输入的自然语言需求")
             print("    🔍 智能匹配最适合的运维服务工具")
             print("    📊 评估匹配置信度并生成技术执行计划")
@@ -669,7 +671,7 @@ class ChatAgent:
             logger.debug(f"🎯 AI分析完成 - 服务: {safe_matched_service}, 置信度: {confidence}, 意图: {safe_intent}")
             logger.debug(f"🧠 技术推理: {safe_technical_reasoning}")
 
-            print(f"\n🎯 【阶段2/4】QWEN3深度分析完成，智能决策结果:")
+            print(f"\n🎯 【阶段2/4】DeepAnalysis深度分析完成，智能决策结果:")
             print(f"    🔧 推荐服务: {safe_matched_service}")
             print(f"    📈 置信度: {confidence:.1%}")
             print(f"    💭 理解意图: {safe_intent}")
@@ -678,14 +680,14 @@ class ChatAgent:
             execution_plan = plan.get('execution_plan', [])
             if not execution_plan:
                 logger.error("🚨 执行计划为空，返回服务清单")
-                print("\n❌ QWEN3无法理解您的需求，为您提供可用服务清单:")
-                return "抱歉，QWEN3无法理解您的需求，请重新描述。您可以尝试以下请求：\n\n" \
+                print("\n❌ DeepAnalysis无法理解您的需求，为您提供可用服务清单:")
+                return "抱歉，DeepAnalysis无法理解您的需求，请重新描述。您可以尝试以下请求：\n\n" \
                        "🔧 **硬件巡检类服务**:\n" \
                        "- 完整巡检 (执行全流程自动化巡检)\n" \
                        "- 系统巡检 (查询数据库获取异常服务器)\n" \
                        "- 内存巡检 (SSH连接详细检查内存状态)\n" \
                        "- 硬盘巡检 (SSH连接详细检查硬盘状态)\n" \
-                       "- AI分析报告 (生成智能硬件分析报告)\n" \
+                       "- 智能分析报告 (生成智能硬件分析报告)\n" \
                        "- 内存升级建议 (生成内存升级建议)\n\n" \
                        "📊 **监控分析类服务**:\n" \
                        "- 日志分析 (智能分析日志文件)\n" \
@@ -706,7 +708,7 @@ class ChatAgent:
 
             results = await self.executor.execute_plan(execution_plan)
 
-            print(f"\n📊 【阶段4/4】生成AI智能分析报告...")
+            print(f"\n📊 【阶段4/4】生成智能分析报告...")
             print("    📝 整理所有执行结果")
             print("    🎨 格式化为专业技术报告")
             print("    📈 生成性能统计和成功率分析")
@@ -723,10 +725,10 @@ class ChatAgent:
             return f"❌ 处理请求时发生错误: {str(e)}\n\n💡 请检查网络连接或稍后重试。如问题持续存在，请联系技术支持。"
 
     async def chat(self):
-        print("🚀 硬件巡检智能助手已启动 (QWEN3-32B大模型驱动版本)")
+        print("🚀 硬件巡检运维助手已启动 (DeepAnalysis-32B分析引擎驱动版本)")
         print("=" * 60)
-        print("🎯 **核心能力**: QWEN3智能分析 + MCP协议调用 + 专业运维服务")
-        print("🧠 **智能引擎**: QWEN3-32B大模型自然语言处理，智能匹配最佳运维方案")
+        print("🎯 **核心能力**: DeepAnalysis智能分析 + MCP协议调用 + 专业运维服务")
+        print("🧠 **智能引擎**: DeepAnalysis-32B分析引擎自然语言处理，智能匹配最佳运维方案")
         print("🔧 **服务架构**: 模块化MCP服务，支持复杂运维任务编排")
         print("📊 **技术特性**: 风险评估、性能分析、智能推理、自动化执行")
         print("=" * 60)
@@ -736,7 +738,7 @@ class ChatAgent:
         print("     • 服务001: 系统巡检 - 数据库查询异常服务器")
         print("     • 服务002: 内存巡检 - SSH连接深度内存分析")
         print("     • 服务003: 硬盘巡检 - SSH连接存储状态检查")
-        print("     • 服务004: AI分析报告 - 智能硬件评估建议")
+        print("     • 服务004: 智能分析报告 - 智能硬件评估建议")
         print("     • 服务005: 完整巡检 - 端到端自动化流程")
         print("     • 服务011: 内存升级建议 - 内存升级方案生成")
 
@@ -753,12 +755,12 @@ class ChatAgent:
         print("     • 服务015: 内存解决通知 - 自动检测已解决的内存问题")
 
         print("\n💡 **使用说明**:")
-        print("   • 直接用自然语言描述需求，QWEN3会自动理解并选择服务")
+        print("   • 直接用自然语言描述需求，DeepAnalysis会自动理解并选择服务")
         print("   • 支持复杂任务的智能拆解和自动化执行")
         print("   • 所有操作都会生成详细的技术分析报告和性能统计")
         print("   • 输入 'quit' 或 '退出' 结束对话")
 
-        print("\n🧠 **QWEN3-32B智能语义理解已就绪，开始您的专业运维之旅...**")
+        print("\n🧠 **DeepAnalysis-32B智能智能分析已就绪，开始您的专业运维之旅...**")
         logger.debug("🎯 ChatAgent聊天界面启动完成")
 
         while True:
@@ -766,7 +768,7 @@ class ChatAgent:
                 user_input = input("\n🗣️  请输入您的需求: ").strip()
 
                 if user_input.lower() in ['quit', 'exit', '退出', 'q']:
-                    print("\n👋 感谢使用硬件巡检智能助手！")
+                    print("\n👋 感谢使用硬件巡检运维助手！")
                     print("🎉 期待下次为您提供更优质的智能运维服务")
                     logger.debug("👋 用户主动退出聊天")
                     break
@@ -784,7 +786,7 @@ class ChatAgent:
                 print("💡 如需其他帮助，请继续输入您的需求...")
 
             except KeyboardInterrupt:
-                print("\n\n👋 检测到退出信号，感谢使用硬件巡检智能助手！")
+                print("\n\n👋 检测到退出信号，感谢使用硬件巡检运维助手！")
                 print("🎉 期待下次为您提供更优质的智能运维服务")
                 logger.debug("⌨️ 用户键盘中断退出")
                 break

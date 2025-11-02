@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import os
 
@@ -12,10 +14,11 @@ DATABASE_CONFIG = {
     'charset': 'utf8mb4'
 }
 
-LLM_CONFIG = {
+# Analysis Engine Configuration
+ANALYSIS_CONFIG = {
     'base_url': 'http://192.168.101.214:6007',
     'chat_endpoint': '/v1/chat/completions',
-    'model_name': 'Qwen3-32B-AWQ'
+    'model_name': 'DeepAnalysis-32B'
 }
 
 OUTPUT_FILES = {

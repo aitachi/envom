@@ -1,3 +1,5 @@
+# Author: Aitachi
+# Contact: 44158892@qq.com
 import requests
 import json
 import os

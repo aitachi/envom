@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import sys
 import os
@@ -13,14 +15,14 @@ project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 sys.path.insert(0, project_root)
 
 from utils.logger import setup_logger
-from config.config import LLM_CONFIG
+from config.config import ANALYSIS_CONFIG
 
 logger = setup_logger(__name__)
 
 
 class LogAnalyzer:
-    def __init__(self, ai_config=None):
-        self.ai_config = ai_config or LLM_CONFIG
+    def __init__(self, analysis_config=None):
+        self.analysis_config = analysis_config or ANALYSIS_CONFIG
         self.default_error_keywords = [
             'error', 'ERROR', 'Error',
             'exception', 'Exception', 'EXCEPTION',
@@ -204,9 +206,9 @@ class LogAnalyzer:
         try:
             print(f"    🧠 启动AI智能分析引擎...")
             
-            url = f"{self.ai_config['base_url']}{self.ai_config['chat_endpoint']}"
+            url = f"{self.analysis_config['base_url']}{self.analysis_config['chat_endpoint']}"
             payload = {
-                "model": self.ai_config['model_name'],
+                "model": self.analysis_config['model_name'],
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": temperature,
                 "max_tokens": max_tokens
@@ -418,7 +420,7 @@ if __name__ == "__main__":
     test_params = {
         'file_path': '/var/log/syslog',
         'line_limit': 500,
-        'ai_analysis': True
+        'analysis_enabled': True
     }
     result = log_file_analysis(test_params)
     print(f"测试结果: {result}")

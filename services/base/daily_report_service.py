@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import json
 import re
@@ -15,7 +17,7 @@ sys.path.insert(0, project_root)
 
 from utils.logger import setup_logger
 from utils.database import get_connection
-from config.config import LLM_CONFIG
+from config.config import ANALYSIS_CONFIG
 
 logger = setup_logger(__name__)
 
@@ -503,10 +505,10 @@ def test_ai_connection():
     try:
         print(f"    🔗 测试AI运维大脑连接状态...")
         
-        url = f"{LLM_CONFIG['base_url']}{LLM_CONFIG['chat_endpoint']}"
+        url = f"{ANALYSIS_CONFIG['base_url']}{ANALYSIS_CONFIG['chat_endpoint']}"
 
         test_payload = {
-            "model": LLM_CONFIG['model_name'],
+            "model": ANALYSIS_CONFIG['model_name'],
             "messages": [
                 {"role": "user", "content": "你好，请回复'连接正常'"}
             ],
@@ -553,7 +555,7 @@ def estimate_token_count(text):
 
 
 def get_ai_analysis(data_summary, exception_data):
-    print(f"    🧠 启动QWEN3-32B AI引擎进行深度分析...")
+    print(f"    🧠 启动DeepAnalysis-32B 分析引擎进行深度分析...")
     
     limited_exception_data = limit_exception_data(exception_data, max_items_per_category=50)
 
@@ -645,10 +647,10 @@ def get_ai_analysis(data_summary, exception_data):
         请用小标题区分各部分。
         """
 
-    url = f"{LLM_CONFIG['base_url']}{LLM_CONFIG['chat_endpoint']}"
+    url = f"{ANALYSIS_CONFIG['base_url']}{ANALYSIS_CONFIG['chat_endpoint']}"
 
     payload = {
-        "model": LLM_CONFIG['model_name'],
+        "model": ANALYSIS_CONFIG['model_name'],
         "messages": [
             {
                 "role": "system",
@@ -672,7 +674,7 @@ def get_ai_analysis(data_summary, exception_data):
     try:
         print(f"    🌐 向AI运维大脑发送深度分析请求...")
         logger.info(f"🔍 正在连接AI服务: {url}")
-        logger.info(f"🧠 使用模型: {LLM_CONFIG['model_name']}")
+        logger.info(f"🧠 使用模型: {ANALYSIS_CONFIG['model_name']}")
 
         response = requests.post(
             url,

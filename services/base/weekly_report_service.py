@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import json
 import re
@@ -15,7 +17,7 @@ sys.path.insert(0, project_root)
 
 from utils.logger import setup_logger
 from utils.database import get_connection
-from config.config import LLM_CONFIG
+from config.config import ANALYSIS_CONFIG
 
 logger = setup_logger(__name__)
 
@@ -303,7 +305,7 @@ def parse_ai_response(ai_response):
 
 
 def get_ai_weekly_analysis(data_summary, exception_data):
-    print(f"    🧠 启动QWEN3-32B AI引擎进行周度深度分析...")
+    print(f"    🧠 启动DeepAnalysis-32B 分析引擎进行周度深度分析...")
     
     prompt = f"""
     请作为数据中心运维专家，根据以下过去7天的数据中心监控数据，分别提供以下分析（注意字数限制）：
@@ -325,9 +327,9 @@ def get_ai_weekly_analysis(data_summary, exception_data):
     请用小标题标示每个部分，确保可以清晰区分。
     """
 
-    url = f"{LLM_CONFIG['base_url']}{LLM_CONFIG['chat_endpoint']}"
+    url = f"{ANALYSIS_CONFIG['base_url']}{ANALYSIS_CONFIG['chat_endpoint']}"
     payload = {
-        "model": LLM_CONFIG['model_name'],
+        "model": ANALYSIS_CONFIG['model_name'],
         "messages": [
             {"role": "system",
              "content": "你是一位资深的数据中心运维专家，负责分析过去7天的监控数据并提供专业的运维建议。请确保回答中的六个部分用明确的标题隔开，便于解析。"},

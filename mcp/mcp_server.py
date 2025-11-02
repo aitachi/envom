@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+# Author: Aitachi
+# Contact: 44158892@qq.com
 
 import asyncio
 import json
 import sys
 import os
 from typing import Dict, Any
+import websockets
+from websockets.server import serve
 
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
@@ -32,6 +36,11 @@ from services.wechat.apply_notice import memory_apply_notification
 logger = setup_logger(__name__)
 
 class MCPServer:
+    """
+    WebSocket-based MCP (Modular Control Protocol) Server
+    Author: Aitachi
+    Contact: 44158892@qq.com
+    """
     def __init__(self):
         self.protocol = MCPProtocol()
         self.handlers = {
@@ -52,6 +61,7 @@ class MCPServer:
         logger.info("MCP服务器初始化完成，已注册13个服务")
 
     async def handle_request(self, request_data: str) -> str:
+        """Handle incoming WebSocket requests"""
         try:
             request = self.protocol.parse_request(request_data)
             logger.info(f"处理请求: {request.method}")
@@ -93,50 +103,50 @@ class MCPServer:
             logger.error(f"处理请求失败: {e}")
             return self.protocol.create_response(False, None, str(e), None)
 
+    async def handle_websocket(self, websocket, path):
+        """Handle WebSocket connections"""
+        client_address = websocket.remote_address
+        logger.info(f"新客户端连接: {client_address}")
+        print(f"🔗 WebSocket客户端连接: {client_address}")
+
+        try:
+            async for message in websocket:
+                logger.info(f"收到WebSocket消息: {message[:200]}...")
+                print(f"📨 收到WebSocket请求")
+
+                response = await self.handle_request(message)
+
+                await websocket.send(response)
+                print(f"✅ 已发送响应")
+
+        except websockets.exceptions.ConnectionClosed:
+            logger.info(f"WebSocket连接关闭: {client_address}")
+            print(f"🔌 WebSocket客户端断开: {client_address}")
+        except Exception as e:
+            logger.error(f"WebSocket处理错误: {e}")
+            print(f"❌ WebSocket错误: {e}")
+
     async def start_server(self, host="localhost", port=8003):
-        async def handle_client(reader, writer):
-            client_address = writer.get_extra_info('peername')
-            logger.info(f"新客户端连接: {client_address}")
-
-            try:
-                while True:
-                    data = await reader.read(1024 * 1024)
-                    if not data:
-                        break
-
-                    request_data = data.decode('utf-8')
-                    logger.info(f"收到请求: {request_data[:200]}...")
-
-                    response = await self.handle_request(request_data)
-
-                    writer.write(response.encode('utf-8'))
-                    await writer.drain()
-
-            except Exception as e:
-                logger.error(f"客户端处理错误: {e}")
-            finally:
-                logger.info(f"客户端断开连接: {client_address}")
-                writer.close()
-                await writer.wait_closed()
-
-        server = await asyncio.start_server(handle_client, host, port)
-        logger.info(f"MCP服务器启动成功，监听 {host}:{port}")
-        print(f"🚀 MCP服务器已启动，监听地址: {host}:{port}")
+        """Start WebSocket server"""
+        print(f"🚀 MCP WebSocket服务器启动成功")
+        print(f"📡 监听地址: ws://{host}:{port}")
         print("📋 可用服务:")
         for tool_name, tool_info in self.protocol.tools.items():
             print(f"   - {tool_name}: {tool_info['description']}")
-        print("\n等待客户端连接...")
+        print("\n等待WebSocket客户端连接...")
 
-        async with server:
-            await server.serve_forever()
+        logger.info(f"MCP WebSocket服务器启动成功，监听 ws://{host}:{port}")
+
+        async with serve(self.handle_websocket, host, port):
+            await asyncio.Future()  # run forever
 
 async def main():
     try:
         print("=" * 60)
-        print("🚀 MCP硬件巡检与监控服务器启动")
+        print("🚀 MCP硬件巡检与监控服务器启动 (WebSocket)")
         print("=" * 60)
         print(f"📁 项目根目录: {project_root}")
-        print("🔄 正在初始化服务器...")
+        print("🔄 正在初始化WebSocket服务器...")
         print()
 
         server = MCPServer()
