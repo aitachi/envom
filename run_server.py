@@ -15,9 +15,9 @@ project_root = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, project_root)
 
 try:
-    from config.config import ANALYSIS_CONFIG
+    from config.settings import get_config
     from utils.logger import setup_logger
-    from utils.database import Database
+    from utils.database_pool import Database
 
     from services.system_inspection_service import system_inspection
     from services.memory_inspection_service import memory_inspection
@@ -373,7 +373,7 @@ class MCPServer:
                 return False
             json.loads(request_data)
             return True
-        except:
+        except (KeyError, ValueError, json.JSONDecodeError) as e:
             return False
 
     async def handle_request(self, request_data: str) -> str:
@@ -439,7 +439,12 @@ class MCPServer:
             traceback.print_exc()
             return self.protocol.create_response(False, None, str(e), None)
 
-    async def start_server(self, host="localhost", port=8004):
+    async def start_server(self, host: str = "localhost", port: int = 8004):
+        """
+        启动MCP服务器
+        :param host: 监听地址
+        :param port: 监听端口
+        """
         async def handle_client(reader, writer):
             client_address = writer.get_extra_info('peername')
             print(f"🔗 新的MCP客户端连接: {client_address}")

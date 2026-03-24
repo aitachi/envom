@@ -3,75 +3,115 @@
 # Author: Aitachi
 # Contact: 44158892@qq.com
 
+"""
+完整巡检流程服务（异步重构版）
+使用异步HTTP客户端替代同步requests调用
+"""
+
 import asyncio
 import json
 import os
-import requests
 import sys
+import re
 from datetime import datetime
+from typing import Dict, Any, Optional
 
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.append(project_root)
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from utils.logger import setup_logger
+from utils.http_client import LLMClient
+from utils.schemas import TimestampMixin, FullInspectionParams
+from config.settings import InspectionConfig
 
 logger = setup_logger(__name__)
 
-ANALYSIS_CONFIG = {
-    'base_url': 'http://192.168.101.214:6007',
-    'chat_endpoint': '/v1/chat/completions',
-    'model_name': 'DeepAnalysis-32B'
-}
 
-class FullInspectionRunner:
+class FullInspectionRunner(TimestampMixin):
+    """
+    完整巡检流程运行器
+    通过AI智能调度执行各项硬件巡检任务
+    """
+
     def __init__(self, mcp_server=None):
+        """
+        初始化巡检运行器
+        :param mcp_server: MCP服务器实例
+        """
         self.mcp_server = mcp_server
-        self.system_file = os.path.join(project_root, 'services', 'data', 'system.json')
-        self.analysis_config = ANALYSIS_CONFIG
+        self.system_file = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            'data', 'system.json'
+        )
 
-    def load_system_data(self):
+    async def load_system_data(self) -> Optional[Dict[str, Any]]:
+        """
+        异步加载系统数据
+        :return: 系统数据字典
+        """
         try:
+            loop = asyncio.get_event_loop()
             with open(self.system_file, 'r', encoding='utf-8') as f:
-                return json.load(f)
+                data = await loop.run_in_executor(None, json.load, f)
+            logger.info(f"成功读取系统数据: {self.system_file}")
+            return data
         except Exception as e:
             logger.error(f"读取系统文件失败: {e}")
             return None
 
-    def call_analysis_api(self, prompt, temperature=0.3, max_tokens=800):
+    async def call_analysis_api(
+        self,
+        prompt: str,
+        temperature: float = 0.3,
+        max_tokens: int = 800
+    ) -> Optional[str]:
+        """
+        调用分析API
+        :param prompt: 分析提示词
+        :param temperature: 温度参数
+        :param max_tokens: 最大token数
+        :return: 分析结果
+        """
         try:
-            url = f"{self.analysis_config['base_url']}{self.analysis_config['chat_endpoint']}"
-            payload = {
-                "model": self.analysis_config['model_name'],
-                "messages": [
-                    {"role": "system",
-                     "content": "你是一个智能运维调度专家，负责控制硬件巡检流程。你需要根据当前状态决定下一步应该执行哪个MCP服务。"},
-                    {"role": "user", "content": prompt}
-                ],
-                "temperature": temperature,
-                "max_tokens": max_tokens
-            }
-
-            headers = {"Content-Type": "application/json"}
-            response = requests.post(url, json=payload, headers=headers, timeout=30)
-            response.raise_for_status()
-
-            result = response.json()
-            return result["choices"][0]["message"]["content"]
+            async with LLMClient(timeout=30) as client:
+                response = await client.chat_completion_with_retry(
+                    messages=[{"role": "user", "content": prompt}],
+                    system_prompt=(
+                        "你是一个智能运维调度专家，负责控制硬件巡检流程。"
+                        "你需要根据当前状态决定下一步应该执行哪个MCP服务。"
+                    ),
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                )
+                return response
         except Exception as e:
             logger.error(f"分析API调用失败: {e}")
             return None
 
-    def parse_analysis_result(self, llm_response):
+    def parse_analysis_result(self, llm_response: str) -> Optional[Dict[str, Any]]:
+        """
+        解析AI分析结果
+        :param llm_response: AI响应文本
+        :return: 解析后的决策字典
+        """
         try:
-            import re
             json_match = re.search(r'\{.*\}', llm_response, re.DOTALL)
             if json_match:
                 return json.loads(json_match.group())
-        except:
+        except Exception:
             pass
         return None
 
-    async def call_mcp_tool(self, tool_name, params=None):
+    async def call_mcp_tool(
+        self,
+        tool_name: str,
+        params: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        调用MCP工具
+        :param tool_name: 工具名称
+        :param params: 参数
+        :return: 调用结果
+        """
         if params is None:
             params = {}
 
@@ -88,8 +128,22 @@ class FullInspectionRunner:
         response = json.loads(response_str)
         return response
 
-    async def get_next_step_from_analysis(self, current_step, execution_results, available_services):
-        executed_services = [step['service'] for step in execution_results.get('steps', [])]
+    async def get_next_step_from_llm(
+        self,
+        current_step: int,
+        execution_results: Dict[str, Any],
+        available_services: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """
+        通过LLM决定下一步操作
+        :param current_step: 当前步骤
+        :param execution_results: 执行结果
+        :param available_services: 可用服务列表
+        :return: 决策字典
+        """
+        executed_services = [
+            step['service'] for step in execution_results.get('steps', [])
+        ]
 
         prompt = f"""
 当前硬件巡检流程状态：
@@ -121,14 +175,25 @@ class FullInspectionRunner:
 重要：只有当所有5个核心服务都执行完成后才能设置should_continue: false
 """
 
-        response = self.call_analysis_api(prompt)
+        response = await self.call_analysis_api(
+            prompt,
+            temperature=temperature,
+            max_tokens=max_tokens
+        )
         if response:
-            decision = self.parse_llm_decision(response)
+            decision = self.parse_analysis_result(response)
             if decision:
                 return decision
 
-        executed_services = [step['service'] for step in execution_results.get('steps', [])]
+        # 默认决策逻辑
+        return self._get_default_decision(current_step, executed_services)
 
+    def _get_default_decision(
+        self,
+        current_step: int,
+        executed_services: list
+    ) -> Dict[str, Any]:
+        """获取默认决策"""
         if current_step == 0:
             return {
                 "next_service": "service_001_system_inspection",
@@ -181,22 +246,28 @@ class FullInspectionRunner:
                 "message": "硬件巡检流程执行完成"
             }
 
-    async def run_full_inspection(self, params=None):
+    async def run_full_inspection(
+        self,
+        params: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        运行完整巡检流程
+        :param params: 巡检参数
+        :return: 执行结果
+        """
         logger.info("【服务005】开始执行完整巡检流程 - 通过分析引擎智能调度")
         print("=== 硬件巡检运维助手 - 自动化驱动的完整巡检流程 ===")
 
-        hours = params.get('hours', 6) if params else 6
-        memory_threshold = params.get('memory_threshold', 70) if params else 70
-        disk_threshold = params.get('disk_threshold', 80) if params else 80
-        wait_for_approval = params.get('wait_for_approval', False) if params else False
+        # 验证和规范化参数
+        validated_params = FullInspectionParams.validate_params(params)
 
         execution_results = {
-            'start_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'start_time': self.current_datetime_str(),
             'parameters': {
-                'hours': hours,
-                'memory_threshold': memory_threshold,
-                'disk_threshold': disk_threshold,
-                'wait_for_approval': wait_for_approval
+                'hours': validated_params.hours,
+                'memory_threshold': validated_params.memory_threshold,
+                'disk_threshold': validated_params.disk_threshold,
+                'wait_for_approval': validated_params.wait_for_approval
             },
             'steps': [],
             'status': 'running',
@@ -248,7 +319,7 @@ class FullInspectionRunner:
                 execution_results['ai_decisions'].append({
                     'step': current_step + 1,
                     'decision': decision,
-                    'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+                    'timestamp': self.current_datetime_str()
                 })
 
                 print(f"📋 智能决策: {decision.get('message', '未知决策')}")
@@ -264,15 +335,16 @@ class FullInspectionRunner:
 
                 service_params = decision.get('params', {})
 
+                # 根据服务类型添加特定参数
                 if next_service == "service_001_system_inspection":
                     service_params.update({
-                        "hours": hours,
-                        "memory_threshold": memory_threshold,
-                        "disk_threshold": disk_threshold
+                        "hours": validated_params.hours,
+                        "memory_threshold": validated_params.memory_threshold,
+                        "disk_threshold": validated_params.disk_threshold
                     })
 
                 elif next_service in ["service_002_memory_inspection", "service_003_disk_inspection"]:
-                    system_data = self.load_system_data()
+                    system_data = await self.load_system_data()
                     if system_data:
                         if next_service == "service_002_memory_inspection":
                             ip_list = system_data.get('abnormal_memory_ips', [])
@@ -285,7 +357,7 @@ class FullInspectionRunner:
                             print(f"📋 跳过 {next_service} - 未发现需要巡检的IP")
 
                 elif next_service == "service_011_apply_purchases":
-                    service_params['wait_for_approval'] = wait_for_approval
+                    service_params['wait_for_approval'] = validated_params.wait_for_approval
 
                 print(f"🔄 正在执行 {next_service}...")
                 result = await self.call_mcp_tool(next_service, service_params)
@@ -294,9 +366,8 @@ class FullInspectionRunner:
                     'step': current_step + 1,
                     'service': next_service,
                     'status': 'success' if result.get('success') else 'failed',
-                    'message': result.get('data', {}).get('message', '') if result.get('success') else result.get(
-                        'error', ''),
-                    'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                    'message': result.get('data', {}).get('message', '') if result.get('success') else result.get('error', ''),
+                    'timestamp': self.current_datetime_str(),
                     'ai_reason': decision.get('reason', ''),
                     'params': service_params,
                     'result_data': result.get('data', {}) if result.get('success') else None
@@ -306,15 +377,13 @@ class FullInspectionRunner:
                     print(f"✅ {next_service} 执行成功")
                     data = result.get('data', {})
                     if 'successful_count' in data:
-                        print(
-                            f"   成功: {data.get('successful_count', 0)}台, 无权限: {data.get('no_permission_count', 0)}台")
+                        print(f"   成功: {data.get('successful_count', 0)}台, 无权限: {data.get('no_permission_count', 0)}台")
 
                     if 'output_file' in data:
                         print(f"   输出文件: {data['output_file']}")
 
                     if 'records_count' in data:
                         print(f"   生成记录: {data.get('records_count', 0)}条")
-
                 else:
                     step_result['error'] = result.get('error')
                     print(f"❌ {next_service} 执行失败: {result.get('error')}")
@@ -323,7 +392,7 @@ class FullInspectionRunner:
                 current_step += 1
 
                 if next_service == "service_001_system_inspection" and result.get('success'):
-                    system_data = self.load_system_data()
+                    system_data = await self.load_system_data()
                     if system_data:
                         abnormal_memory_ips = system_data.get('abnormal_memory_ips', [])
                         abnormal_disk_ips = system_data.get('abnormal_disk_ips', [])
@@ -337,7 +406,7 @@ class FullInspectionRunner:
                 await asyncio.sleep(1)
 
             execution_results['status'] = 'completed'
-            execution_results['end_time'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            execution_results['end_time'] = self.current_datetime_str()
 
             print("\n=== 自动化驱动的完整巡检流程执行完成 ===")
             print("📁 生成的结果文件:")
@@ -356,12 +425,22 @@ class FullInspectionRunner:
         except Exception as e:
             execution_results['status'] = 'failed'
             execution_results['error'] = str(e)
-            execution_results['end_time'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            execution_results['end_time'] = self.current_datetime_str()
             logger.error(f"【服务005】完整巡检流程执行失败: {e}")
             print(f"❌ 完整巡检流程执行失败: {e}")
             return execution_results
 
-async def full_inspection(params=None, mcp_server=None):
+
+async def full_inspection(
+    params: Optional[Dict[str, Any]] = None,
+    mcp_server=None
+) -> Dict[str, Any]:
+    """
+    完整巡检主函数
+    :param params: 巡检参数
+    :param mcp_server: MCP服务器实例
+    :return: 执行结果
+    """
     try:
         print("【服务005】自动化驱动的硬件巡检完整流程启动")
         logger.info("【服务005】开始执行自动化驱动的硬件巡检完整流程")
@@ -392,9 +471,12 @@ async def full_inspection(params=None, mcp_server=None):
         logger.error(error_msg)
         return {"success": False, "error": error_msg}
 
+
 async def main():
+    """独立运行入口"""
     print("独立运行模式 - 需要MCP服务器实例")
     print("请通过MCP服务器调用此服务")
+
 
 if __name__ == "__main__":
     asyncio.run(main())

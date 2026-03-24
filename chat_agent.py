@@ -20,13 +20,20 @@ sys.path.insert(0, project_root)
 
 try:
     from run_server import MCPServer
+    from config.settings import get_config
+    from utils.logger import setup_logger
 except ImportError as e:
     print(f"导入模块失败: {e}")
     print("请确保所有依赖模块存在")
     sys.exit(1)
 
 
-def safe_string(text):
+def safe_string(text: Any) -> str:
+    """
+    安全地将任意类型转换为字符串
+    :param text: 输入文本
+    :return: 安全的字符串
+    """
     if not isinstance(text, str):
         text = str(text)
     text = text.encode('utf-8', errors='ignore').decode('utf-8')
@@ -98,12 +105,31 @@ logger = setup_chat_logger()
 
 
 class AnalysisScheduler:
+    """AI分析调度器"""
+
     def __init__(self):
-        self.analysis_config = {
-            'base_url': "http://192.168.101.214:6007",
-            'chat_endpoint': "/v1/chat/completions",
-            'model_name': "DeepAnalysis-32B"
-        }
+        """初始化AI分析调度器，使用配置管理"""
+        try:
+            from config.settings import get_config
+            config = get_config()
+            self.analysis_config = {
+                'base_url': config.ai_engine.base_url,
+                'chat_endpoint': config.ai_engine.chat_endpoint,
+                'model_name': config.ai_engine.model_name,
+                'timeout': config.ai_engine.timeout,
+                'max_retries': config.ai_engine.max_retries,
+                'retry_delay': config.ai_engine.retry_delay
+            }
+        except ImportError:
+            # 降级到默认配置
+            self.analysis_config = {
+                'base_url': "http://192.168.101.214:6007",
+                'chat_endpoint': "/v1/chat/completions",
+                'model_name': "DeepAnalysis-32B",
+                'timeout': 180,
+                'max_retries': 3,
+                'retry_delay': 2
+            }
         self.tools = [
             {
                 "name": "service_001_system_inspection",
@@ -206,7 +232,14 @@ class AnalysisScheduler:
         ]
         logger.debug(f"⚙️ AI运维大脑初始化完成，已加载{len(self.tools)}个专业运维工具模块")
 
-    def call_analysis_api(self, prompt, temperature=0.1, max_tokens=1000):
+    def call_analysis_api(self, prompt: str, temperature: float = 0.1, max_tokens: int = 1000) -> Optional[str]:
+        """
+        调用AI分析API
+        :param prompt: 提示词
+        :param temperature: 温度参数
+        :param max_tokens: 最大token数
+        :return: 分析结果
+        """
         try:
             clean_prompt = safe_string(prompt)
             print("    🧠 启动DeepAnalysis-32B分析模型，执行深度智能分析...")
@@ -233,7 +266,8 @@ class AnalysisScheduler:
             print("    🌐 向AI运维大脑发送智能分析请求...")
             logger.debug(f"🔗 建立与DeepAnalysis模型的分析引擎连接: {url}")
 
-            response = requests.post(url, json=payload, headers=headers, timeout=30)
+            timeout = self.analysis_config.get('timeout', 30)
+            response = requests.post(url, json=payload, headers=headers, timeout=timeout)
 
             logger.debug(f"📡 AI大脑响应状态: {response.status_code}")
             if response.status_code != 200:

@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 import schedule
 from threading import Thread
+from typing import Dict, List, Optional
 
 project_root = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, project_root)
@@ -18,6 +19,7 @@ sys.path.insert(0, project_root)
 try:
     from utils.logger import setup_logger
     from chat_agent import ChatAgent
+    from config.settings import get_config
 except ImportError as e:
     print(f"导入模块失败: {e}")
     print("请确保所有依赖模块存在")
@@ -26,7 +28,15 @@ except ImportError as e:
 logger = setup_logger(__name__)
 
 class PreciseScheduler:
+    """精确定时调度器"""
+
     def __init__(self):
+        """初始化调度器"""
+        try:
+            self.config = get_config()
+        except ImportError:
+            self.config = None
+
         self.chat_agent = ChatAgent()
         self.is_running = False
         self.task_history = []

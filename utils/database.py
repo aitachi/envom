@@ -12,7 +12,8 @@ project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
 
 try:
-    from config.config import DATABASE_CONFIG
+    from config.settings import DatabaseConfig
+    DATABASE_CONFIG = DatabaseConfig.to_dict()
 except ImportError as e:
     print(f"导入配置失败: {e}")
     DATABASE_CONFIG = {
@@ -68,7 +69,7 @@ class Database:
             if connection:
                 try:
                     connection.close()
-                except:
+                except (pymysql.Error, OSError):
                     pass
 
     def execute_update(self, query: str, params: tuple = None) -> int:
@@ -88,14 +89,14 @@ class Database:
             if connection:
                 try:
                     connection.rollback()
-                except:
+                except (pymysql.Error, OSError):
                     pass
             return 0
         finally:
             if connection:
                 try:
                     connection.close()
-                except:
+                except (pymysql.Error, OSError):
                     pass
 
     def execute_insert(self, query: str, params: tuple = None) -> int:
@@ -115,14 +116,14 @@ class Database:
             if connection:
                 try:
                     connection.rollback()
-                except:
+                except (pymysql.Error, OSError):
                     pass
             return 0
         finally:
             if connection:
                 try:
                     connection.close()
-                except:
+                except (pymysql.Error, OSError):
                     pass
 
     def execute_batch(self, query: str, params_list: List[tuple]) -> bool:
@@ -142,14 +143,14 @@ class Database:
             if connection:
                 try:
                     connection.rollback()
-                except:
+                except (pymysql.Error, OSError):
                     pass
             return False
         finally:
             if connection:
                 try:
                     connection.close()
-                except:
+                except (pymysql.Error, OSError):
                     pass
 
     def execute_transaction(self, operations: List[Dict[str, Any]]) -> bool:
@@ -170,14 +171,14 @@ class Database:
             if connection:
                 try:
                     connection.rollback()
-                except:
+                except (pymysql.Error, OSError):
                     pass
             return False
         finally:
             if connection:
                 try:
                     connection.close()
-                except:
+                except (pymysql.Error, OSError):
                     pass
 
     def test_connection(self) -> bool:

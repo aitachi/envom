@@ -33,10 +33,40 @@ sys.path.insert(0, project_root)
 try:
     from utils.logger import setup_logger
     from chat_agent import ChatAgent
+    from config.settings import get_config
+    from utils.health import (
+        get_health_checker,
+        setup_default_health_checks,
+        create_health_check_response,
+        create_liveness_response,
+        create_readiness_response,
+        GracefulShutdown
+    )
+    from utils.middleware import setup_middleware
 except ImportError as e:
     print(f"导入模块失败: {e}")
 
+
 app = FastAPI(title="智能运维监控系统")
+
+
+@app.on_event("startup")
+async def startup_event():
+    """应用启动时初始化健康检查"""
+    setup_default_health_checks()
+    logger.info("健康检查系统已初始化")
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """应用关闭时清理资源"""
+    from utils.async_ssh_client import close_ssh_pool
+    await close_ssh_pool()
+    logger.info("SSH连接池已关闭")
+
+
+# 设置中间件
+setup_middleware(app)
 
 app.add_middleware(
     CORSMiddleware,
@@ -67,9 +97,18 @@ class ChatLogHandler(logging.Handler):
 
 
 class SystemState:
+    """系统状态管理类"""
+
     def __init__(self):
+        """初始化系统状态"""
+        try:
+            config = get_config()
+            mcp_port = config.server.mcp_port
+        except ImportError:
+            mcp_port = 8000
+
         self.services = {
-            'mcp': {'running': False, 'process': None, 'port': 8000},
+            'mcp': {'running': False, 'process': None, 'port': mcp_port},
             'scheduler': {'running': False, 'process': None},
             'chat': {'running': False, 'agent': None}
         }
@@ -94,7 +133,12 @@ class SystemState:
             logger = logging.getLogger(logger_name)
             logger.addHandler(chat_handler)
 
-    async def broadcast_message(self, message_type: str, data: Any):
+    async def broadcast_message(self, message_type: str, data: Any) -> None:
+        """
+        广播消息到所有WebSocket连接
+        :param message_type: 消息类型
+        :param data: 消息数据
+        """
         if self.websocket_connections:
             message = json.dumps({
                 'type': message_type,
@@ -106,8 +150,8 @@ class SystemState:
                 try:
                     await websocket.send_text(message)
                     active_connections.append(websocket)
-                except:
-                    pass
+                except Exception as e:
+                    logger.debug(f"发送消息到WebSocket失败: {e}")
             self.websocket_connections = active_connections
 
     def add_chat_log(self, message_type: str, content: str):
@@ -160,6 +204,58 @@ def calculate_next_execution(time_str: str) -> datetime:
             next_time = next_time + timedelta(days=1)
         return next_time
 
+
+# ==================== 健康检查端点 ====================
+
+@app.get("/health")
+async def health_check():
+    """
+    健康检查端点
+    返回系统各组件的健康状态
+    """
+    return await create_health_check_response()
+
+
+@app.get("/ready")
+async def readiness_check():
+    """
+    就绪探针端点（Kubernetes Readiness Probe）
+    返回服务是否准备好接受请求
+    """
+    return create_readiness_response()
+
+
+@app.get("/live")
+async def liveness_check():
+    """
+    存活探针端点（Kubernetes Liveness Probe）
+    返回服务是否存活
+    """
+    return create_liveness_response()
+
+
+@app.get("/api/health/detail")
+async def health_detail():
+    """
+    详细健康检查端点
+    返回所有组件的详细健康状态
+    """
+    checker = get_health_checker()
+    return await checker.check_all()
+
+
+@app.get("/api/health/components/{component_name}")
+async def component_health_check(component_name: str):
+    """
+    检查单个组件的健康状态
+    :param component_name: 组件名称
+    """
+    checker = get_health_checker()
+    component_health = await checker.check_component(component_name)
+    return component_health.to_dict()
+
+
+# ==================== 原有端点 ====================
 
 @app.get("/", response_class=HTMLResponse)
 async def get_dashboard():
