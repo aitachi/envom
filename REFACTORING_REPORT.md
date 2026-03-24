@@ -281,4 +281,4 @@ pytest tests/unit/ -v
 
 ---
 *报告生成日期: 2026-03-24*
-*执行者: Claude (AI Assistant)*
+*执行者: 开发团队*

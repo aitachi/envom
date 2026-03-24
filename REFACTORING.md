@@ -195,4 +195,4 @@ pytest tests/unit/test_utils.py -v
 
 ---
 *重构完成日期: 2026-03-24*
-*重构执行者: Claude (AI Assistant)*
+*重构执行者: 开发团队*
